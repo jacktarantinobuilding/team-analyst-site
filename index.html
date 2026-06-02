@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TeamAnalyst — Try It Out</title>
+  <meta name="description" content="Resources for trying TeamAnalyst: demo, install guides, slides, and product links.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 18 L87 82 L13 82 Z" fill="none" stroke="#B34508" stroke-width="5.5" stroke-linejoin="miter"></path>
+          <path d="M50 43 L73 82 L27 82 Z" fill="#B34508"></path>
+        </svg>
+      </div>
+      <h1>TeamAnalyst</h1>
+      <p class="tagline">An AI-assisted reserving workflow for P&amp;C actuaries.</p>
+      <p class="subtagline">Everything you need to get started — in one place.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="card full toc" aria-label="On this page">
+      <ul>
+        <li><a href="#what">What it does</a></li>
+        <li><a href="#quickstart">Quick start</a></li>
+        <li><a href="#cowork">Claude Cowork</a></li>
+        <li><a href="#security">Data &amp; security</a></li>
+        <li><a href="#requirements">Requirements</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#resources">Resources</a></li>
+        <li><a href="#contact">Questions</a></li>
+      </ul>
+    </nav>
+
+    <section class="card full" id="what">
+      <h2>What TeamAnalyst does</h2>
+      <p>Point it at your triangle and TeamAnalyst runs a structured reserving analysis — link-ratio methods, diagnostics, and indicated ultimates — and produces a documented output you can review, refine, and hand to peer review.</p>
+      <p>It's a working partner for an actuary, not a replacement for actuarial judgment. Every step is transparent and editable.</p>
+      <a class="btn primary" href="https://www.youtube.com/watch?v=8JZz2zYrim0" target="_blank" rel="noopener">See it in action</a>
+    </section>
+
+    <section class="card" id="quickstart">
+      <h2>Quick start</h2>
+      <ol>
+        <li>Download <a href="https://www.youtube.com/watch?v=Lbml7IuGJYw&pp=ygUNQ2xhdWRlIENvd29yaw%3D%3D" target="_blank" rel="noopener">Claude Cowork</a> on your desktop, or use <a href="https://www.anthropic.com/claude-code" target="_blank" rel="noopener">Claude Code</a> in your browser, desktop, or IDE of choice.</li>
+        <li>Download and install the TeamAnalyst plugin (see the <a href="https://www.youtube.com/watch?v=rxInH0bQdG8" target="_blank" rel="noopener">walkthrough</a>).</li>
+        <li>Open your project folder and run <code>/reserving-analysis</code>.</li>
+      </ol>
+      <a class="btn primary" href="#" target="_blank" rel="noopener">Download TeamAnalyst</a>
+    </section>
+
+    <section class="card" id="cowork">
+      <h2>What is Claude Cowork? (And why start there)</h2>
+      <p>Claude Cowork is Anthropic's desktop app for working with Claude on real projects — a friendly, app-style entry point to the same engine that powers Claude Code. Open your project folder, run a command like <code>/reserving-analysis</code>, and watch it work alongside you.</p>
+      <p>We recommend Claude Cowork as the starting point because it's the shortest path from download to first analysis — no terminal, no IDE setup, no command-line install. <strong>Claude Code</strong> is the same underlying product, available in your browser, desktop, or IDE of choice, and it's the better fit if you already live in a code editor. Either way, TeamAnalyst runs identically.</p>
+    </section>
+
+    <section class="card full" id="security">
+      <h2>Data &amp; security</h2>
+      <p>TeamAnalyst runs as a Claude Code plugin, so your code, files, and loss data stay on your machine. The only thing that travels to Anthropic is the prompt and response, over TLS — the same path as any direct call to the Claude API.</p>
+      <ul>
+        <li><strong>Not used for training.</strong> For commercial and API customers, Anthropic does not use your inputs or outputs to train its models, and applies a short retention window to API logs.</li>
+        <li><strong>Permission-gated.</strong> Claude Code asks before it edits a file or runs a command. You stay in the driver's seat for every action.</li>
+        <li><strong>Audited infrastructure.</strong> Anthropic holds SOC 2 Type 2 and ISO 27001 certifications, available from the Anthropic Trust Center.</li>
+      </ul>
+      <p>Primary sources: <a href="https://code.claude.com/docs/en/security" target="_blank" rel="noopener">Claude Code security</a> · <a href="https://trust.anthropic.com" target="_blank" rel="noopener">Anthropic Trust Center</a> · <a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noopener">Commercial Terms</a> · <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    </section>
+
+    <section class="card" id="requirements">
+      <h2>Requirements</h2>
+      <ul>
+        <li>Claude Cowork or Claude Code installed.</li>
+        <li>An Anthropic subscription or API key (Pro, Max, Team, Enterprise, or direct API).</li>
+        <li>Your loss data in a standard tabular format (Excel or CSV).</li>
+      </ul>
+    </section>
+
+    <section class="card" id="pricing">
+      <h2>Pricing</h2>
+      <p>TeamAnalyst is free and open source. It runs inside Claude Cowork / Code, which requires an Anthropic subscription or API key — see <a href="https://www.anthropic.com/pricing" target="_blank" rel="noopener">Anthropic pricing</a>. Tokens consumed during an analysis are billed by Anthropic at standard rates.</p>
+    </section>
+
+    <section class="card full" id="resources">
+      <h2>Resources</h2>
+      <p>Videos, slides, and downloads — everything in one place.</p>
+      <ul class="video-list">
+        <li>
+          <a href="https://www.youtube.com/watch?v=8JZz2zYrim0" target="_blank" rel="noopener">
+            <span class="video-title">Demo: end-to-end reserving walkthrough</span>
+            <span class="video-meta">Watch</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://www.youtube.com/watch?v=Lbml7IuGJYw&pp=ygUNQ2xhdWRlIENvd29yaw%3D%3D" target="_blank" rel="noopener">
+            <span class="video-title">1. Installing Claude Cowork</span>
+            <span class="video-meta">Watch</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" target="_blank" rel="noopener">
+            <span class="video-title">2. Configuring Claude Code</span>
+            <span class="video-meta">Coming soon</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://www.youtube.com/watch?v=rxInH0bQdG8" target="_blank" rel="noopener">
+            <span class="video-title">3. Installing the TeamAnalyst plugin</span>
+            <span class="video-meta">Watch</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" target="_blank" rel="noopener">
+            <span class="video-title">4. Running your first reserving analysis</span>
+            <span class="video-meta">Coming soon</span>
+          </a>
+        </li>
+        <li>
+          <a href="TeamAnalyst-Slides.pptx" download>
+            <span class="video-title">Slide deck (CAS Spring Meeting)</span>
+            <span class="video-meta">Download · PPTX</span>
+          </a>
+        </li>
+        <li>
+          <a href="#" target="_blank" rel="noopener">
+            <span class="video-title">TeamAnalyst plugin</span>
+            <span class="video-meta">Download · ZIP</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card full" id="contact">
+      <h2>Questions?</h2>
+      <p>Reach out at <a href="mailto:jacktarantino.building@gmail.com">jacktarantino.building@gmail.com</a> with feedback, use cases, or to ask for a walkthrough.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>&copy; <span id="year"></span> TeamAnalyst</p>
+    </div>
+  </footer>
+
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
