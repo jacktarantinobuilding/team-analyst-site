@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAS Reserving Proof of Concept</title>
+<style>
+  :root {
+    --bg-primary: #F5EFE6;
+    --bg-secondary: #FAF7F2;
+    --accent: #D4570A;
+    --accent-deep: #B34508;
+    --text: #1A1A1A;
+    --muted: #4A4035;
+    --card-tint: #FCEADE;
+    --card-neutral: #FFFFFF;
+    --hairline: rgba(26,26,26,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    background: #2a2520;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Stage — centers a 16:9 frame in the viewport */
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .deck {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: var(--bg-secondary);
+    overflow: hidden;
+    /* Use container query units for type scaling so slides are truly fluid */
+  }
+
+  /* Each slide fills the deck frame */
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+    padding: 5.5% 7%;
+    display: flex;
+    flex-direction: column;
+    /* Type scales with deck height for consistent 16:9 layout */
+    font-size: calc(1vh + 0.6vw);
+  }
+  .slide[aria-current="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Background variants */
+  .bg-deep   { background: var(--bg-primary); }
+  .bg-light  { background: var(--bg-secondary); }
+
+  /* Subtle diagonal-lines texture for hero/section slides */
+  .texture-lines {
+    background-image:
+      repeating-linear-gradient(135deg,
+        rgba(212,87,10,0.04) 0,
+        rgba(212,87,10,0.04) 1px,
+        transparent 1px,
+        transparent 22px);
+  }
+
+  .eyebrow {
+    font-weight: 700;
+    font-size: 0.95em;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .slide-title {
+    font-weight: 700;
+    font-size: 2.6em;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-top: 0.4em;
+    max-width: none;
+  }
+
+  .subtitle {
+    font-size: 1.25em;
+    color: var(--muted);
+    margin-top: 0.6em;
+    max-width: 50ch;
+  }
+
+  /* Slide counter */
+  .counter {
+    position: absolute;
+    right: 1.6%;
+    bottom: 1.6%;
+    font-size: 0.85em;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    z-index: 10;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 1 — Title                                       */
+  /* ===================================================== */
+  .s1 { justify-content: center; align-items: center; text-align: center; }
+  .s1 .eyebrow {
+    position: absolute;
+    top: 6%;
+    left: 0;
+    right: 0;
+  }
+  .s1 .main {
+    font-weight: 700;
+    font-size: 5.2em;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .s1 .sub {
+    font-size: 1.6em;
+    color: var(--text);
+    margin-top: 0.7em;
+    font-weight: 400;
+  }
+  .s1 .corner {
+    position: absolute;
+    bottom: 5%;
+    font-size: 0.95em;
+    color: var(--muted);
+  }
+  .s1 .corner.left { left: 6%; }
+  .s1 .corner.right { right: 6%; }
+
+  /* ===================================================== */
+  /* SLIDE 2 — How we'd like to use the hour               */
+  /* ===================================================== */
+  .s2 .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 6%;
+    flex: 1;
+    margin-top: 2em;
+    align-items: stretch;
+  }
+  .agenda-block { display: flex; flex-direction: column; }
+  .col-eyebrow-sm {
+    font-weight: 700;
+    font-size: 1.05em;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.4em;
+    padding-bottom: 0.8em;
+    border-bottom: 2px solid var(--text);
+  }
+  .agenda-table {
+    display: flex;
+    flex-direction: column;
+  }
+  .agenda-row {
+    display: grid;
+    grid-template-columns: 3.2em 1fr auto;
+    align-items: baseline;
+    gap: 1.2em;
+    padding: 0.85em 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .agenda-row:last-child { border-bottom: none; }
+  .agenda-row .num {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 1em;
+    letter-spacing: 0.08em;
+  }
+  .agenda-row .topic {
+    color: var(--text);
+    font-size: 1.3em;
+    font-weight: 400;
+  }
+  .agenda-row .dur {
+    color: var(--muted);
+    font-size: 0.92em;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+  .goal-block { display: flex; flex-direction: column; }
+  .goal-body {
+    color: var(--text);
+    font-size: 1.2em;
+    line-height: 1.6;
+  }
+  .goal-body p { margin-bottom: 0.9em; }
+  .goal-body p:last-child { margin-bottom: 0; }
+  .goal-body strong { font-weight: 700; color: var(--text); }
+
+  /* ===================================================== */
+  /* SLIDE 3 — The Team                                    */
+  /* ===================================================== */
+  .s3 .team-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5%;
+    margin-top: 2.4em;
+    flex: 1;
+    align-content: center;
+  }
+  .member { text-align: center; }
+  .avatar {
+    width: 5.5em;
+    height: 5.5em;
+    border-radius: 50%;
+    margin: 0 auto 0.9em;
+    background: var(--card-tint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 1.6em;
+    letter-spacing: 0.04em;
+    border: 1.5px solid rgba(212,87,10,0.2);
+  }
+  .member .name { font-weight: 700; font-size: 1.05em; color: var(--text); }
+  .member .role { font-size: 0.9em; color: var(--muted); margin-top: 0.2em; }
+  .member .org  { font-size: 0.85em; color: var(--muted); margin-top: 0.1em; }
+  .member .email { font-size: 0.8em; color: var(--muted); margin-top: 0.3em; word-break: break-all; }
+  .status-pill {
+    display: inline-block;
+    margin-top: 0.7em;
+    padding: 0.25em 0.75em;
+    font-size: 0.72em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-radius: 999px;
+    line-height: 1.4;
+  }
+  .status-pill.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .status-pill.founding {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--hairline);
+  }
+  .member.founding .avatar {
+    background: rgba(74, 64, 53, 0.06);
+    color: var(--muted);
+    border-color: var(--hairline);
+  }
+  .advisors {
+    margin-top: auto;
+    padding-top: 1.4em;
+    border-top: 1px solid var(--hairline);
+    font-size: 0.9em;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+  .advisors strong {
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    margin-right: 0.8em;
+  }
+  .tagline {
+    font-size: 1.15em;
+    color: var(--muted);
+    margin-top: 0.5em;
+    font-style: italic;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 4 — North Star                                  */
+  /* ===================================================== */
+  .s4 { justify-content: center; align-items: center; text-align: center; }
+  .s4 .eyebrow { margin-bottom: 2em; }
+  .s4 .statement {
+    font-weight: 700;
+    font-size: 3.6em;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    max-width: 18ch;
+  }
+  .s4 .statement em {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 700;
+  }
+  .s4 .dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--accent);
+    margin: 2em auto 0;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 5 — The Opportunity                             */
+  /* ===================================================== */
+  .s5 .body {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 5%;
+    flex: 1;
+    margin-top: 1.6em;
+    align-items: center;
+  }
+  .points { display: flex; flex-direction: column; gap: 1.8em; }
+  .point {
+    font-size: 1.15em;
+    color: var(--muted);
+    line-height: 1.4;
+    display: flex;
+    gap: 0.8em;
+    align-items: flex-start;
+  }
+  .point .point-num {
+    font-size: 2.8em;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    flex-shrink: 0;
+    min-width: 1.2em;
+  }
+  .point .point-body { flex: 1; }
+  .point strong { color: var(--text); font-weight: 700; display: block; margin-bottom: 0.2em; }
+
+  /* Loss triangle diagram */
+  .triangle-svg { width: 100%; height: auto; }
+
+  /* ===================================================== */
+  /* SLIDE 6 — What We Built                               */
+  /* ===================================================== */
+  .s6 .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3%;
+    margin-top: 1.6em;
+    flex: 1;
+  }
+  .card {
+    padding: 2em 1.8em;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--hairline);
+  }
+  .card.neutral { background: var(--card-neutral); }
+  .card.agentic { background: var(--card-tint); border-color: rgba(212,87,10,0.18); }
+  .card .ch {
+    font-weight: 700;
+    font-size: 0.85em;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+  }
+  .card .tag {
+    font-size: 1.75em;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 0.4em;
+    line-height: 1.2;
+  }
+  .card .engine {
+    font-size: 0.78em;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+    margin-top: 0.8em;
+  }
+  .card .engine span {
+    color: var(--accent-deep);
+    font-weight: 700;
+  }
+  .card ul {
+    list-style: none;
+    margin-top: 1.4em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8em;
+  }
+  .card li {
+    font-size: 1.15em;
+    color: var(--text);
+    line-height: 1.35;
+    padding-left: 1.1em;
+    position: relative;
+  }
+  .card li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.4em;
+    height: 0.4em;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .footer-band {
+    margin-top: 1.6em;
+    padding: 1em 1.4em;
+    background: rgba(212,87,10,0.08);
+    border-left: 3px solid var(--accent);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 1.2em;
+    border-radius: 2px;
+  }
+  .status-callout {
+    position: absolute;
+    right: 7%;
+    bottom: 2.6%;
+    font-size: 0.78em;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 7 — Workflow                                    */
+  /* ===================================================== */
+  .s7 .flow {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1.4%;
+    margin: auto 0;
+    align-items: start;
+    position: relative;
+    width: 100%;
+  }
+  .step { text-align: center; position: relative; }
+  .step .circle {
+    width: 4.8em;
+    height: 4.8em;
+    border-radius: 50%;
+    margin: 0 auto 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.15em;
+    border: 2px solid;
+  }
+  .step.det .circle {
+    background: var(--card-neutral);
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+  .step.agt .circle {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(212,87,10,0.25);
+  }
+  .step .label {
+    font-weight: 700;
+    font-size: 0.95em;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    margin-bottom: 0.3em;
+  }
+  .step .kind {
+    font-size: 0.72em;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6em;
+  }
+  .step.agt .kind { color: var(--accent); font-weight: 700; }
+  .step.soon .circle {
+    background: var(--bg-secondary);
+    border-color: var(--accent);
+    color: var(--accent);
+    border-style: dashed;
+  }
+  .step.soon .kind { color: var(--accent); font-weight: 700; }
+  .step .desc {
+    font-size: 0.88em;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .step::after {
+    content: "→";
+    position: absolute;
+    top: 1.7em;
+    right: -0.7em;
+    color: var(--muted);
+    font-size: 1.2em;
+    opacity: 0.5;
+  }
+  .step:last-child::after { display: none; }
+  .s7 .footer-note {
+    margin-top: auto;
+    padding-top: 1.6em;
+    font-size: 0.95em;
+    color: var(--muted);
+    text-align: center;
+    font-style: italic;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 8 — Why it changes economics                    */
+  /* ===================================================== */
+  .s8 .econ-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 1.4em;
+    margin-top: 1.8em;
+    flex: 1;
+  }
+  .econ-card {
+    background: var(--card-neutral);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 1.6em 1.4em;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .econ-card .ico {
+    width: 2.2em;
+    height: 2.2em;
+    margin-bottom: 0.9em;
+    color: var(--accent);
+  }
+  .econ-card .lead {
+    font-weight: 700;
+    font-size: 1.85em;
+    color: var(--text);
+    margin-bottom: 0.25em;
+  }
+  .econ-card .sup {
+    font-size: 1.2em;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .econ-card.wide { grid-column: span 1; }
+  .econ-card.coral {
+    background: var(--card-tint);
+    border-color: rgba(212,87,10,0.2);
+  }
+
+  /* ===================================================== */
+  /* SLIDE 9 — Demo                                        */
+  /* ===================================================== */
+  .s9 { justify-content: center; align-items: center; text-align: center; }
+  .s9 .eyebrow { margin-bottom: 1.4em; }
+  .s9 .demo-word {
+    font-weight: 700;
+    font-size: 8em;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    color: var(--text);
+  }
+  .s9 .sub {
+    font-size: 1.4em;
+    color: var(--muted);
+    margin-top: 1em;
+    max-width: 36ch;
+  }
+  .live-indicator {
+    position: absolute;
+    top: 6%;
+    right: 7%;
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-size: 0.85em;
+  }
+  .live-dot {
+    width: 0.65em;
+    height: 0.65em;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+  .s9 .triangle-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 10 — What's missing                             */
+  /* ===================================================== */
+  .s10 .lead-para {
+    font-size: 1.25em;
+    color: var(--muted);
+    max-width: none;
+    margin-top: 0.9em;
+    line-height: 1.5;
+  }
+  .s10 .limits {
+    margin-top: 1.4em;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 1em;
+    flex: 1;
+  }
+  .limit {
+    background: var(--card-neutral);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 1.2em 1.2em;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .limit .num {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.8em;
+    letter-spacing: 0.18em;
+    margin-bottom: 0.7em;
+  }
+  .limit .lead {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 1.3em;
+    line-height: 1.25;
+    margin-bottom: 0.5em;
+  }
+  .limit .qual {
+    color: var(--muted);
+    font-size: 1.05em;
+    line-height: 1.4;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 11 — Where it's going                           */
+  /* ===================================================== */
+  .s11 .timeline {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 1.2em;
+    margin: auto 0;
+    align-items: stretch;
+  }
+  .arrow-between {
+    align-self: center;
+    color: var(--accent);
+    font-size: 1.8em;
+    font-weight: 700;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .col {
+    padding: 1.6em 1.5em;
+    border-radius: 6px;
+    border: 1px solid var(--hairline);
+    background: var(--card-neutral);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .col .col-eyebrow {
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    font-size: 1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1em;
+  }
+  .col.near { background: rgba(212,87,10,0.04); }
+  .col.near .col-eyebrow { color: var(--accent-deep); }
+  .col.future {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 8px 30px rgba(212,87,10,0.22);
+  }
+  .col.future .col-eyebrow { color: rgba(255,255,255,0.85); }
+  .col.future li, .col.future li strong { color: #fff; }
+  .col.future .star {
+    position: absolute;
+    top: 1.2em;
+    right: 1.4em;
+    color: #fff;
+    font-size: 1.2em;
+  }
+  .col ul { list-style: none; display: flex; flex-direction: column; gap: 0.65em; }
+  .col li {
+    font-size: 1.1em;
+    color: var(--text);
+    line-height: 1.35;
+    padding-left: 0.9em;
+    position: relative;
+  }
+  .col li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.35em;
+    height: 0.35em;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.6;
+  }
+  .col li strong { color: var(--text); font-weight: 700; }
+  .col li em { color: var(--accent); font-style: italic; font-weight: 400; }
+  .col.future li em { color: #fff; opacity: 0.85; }
+  .arrow-bridge {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translate(-50%, -50%);
+    color: var(--accent);
+    font-size: 1.6em;
+    font-weight: 700;
+    line-height: 1;
+    z-index: 2;
+    background: var(--bg-secondary);
+    padding: 0.15em 0.3em;
+    border-radius: 50%;
+    width: 1.6em;
+    height: 1.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ===================================================== */
+  /* SLIDE 12 — Questions                                  */
+  /* ===================================================== */
+  .s12 .qlist {
+    margin-top: 1.4em;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+  }
+  .q {
+    padding: 0.9em 0;
+    font-size: 1.15em;
+    line-height: 1.45;
+    color: var(--text);
+    border-bottom: 1px solid rgba(212,87,10,0.22);
+    display: flex;
+    gap: 1em;
+    align-items: baseline;
+  }
+  .q:last-child { border-bottom: none; }
+  .q .qn {
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    font-size: 0.9em;
+    letter-spacing: 0.05em;
+  }
+  .q strong { font-weight: 700; }
+  .q em { color: var(--muted); font-style: italic; }
+
+  /* ===================================================== */
+  /* SLIDE 13 — Thank You                                  */
+  /* ===================================================== */
+  .s13 .thanks {
+    text-align: center;
+    margin-top: 0.4em;
+  }
+  .s13 .thanks .eyebrow { display: block; }
+  .s13 .thanks .main {
+    font-weight: 700;
+    font-size: 4.2em;
+    letter-spacing: -0.02em;
+    margin-top: 0.3em;
+  }
+  .s13 .offer-label {
+    text-align: center;
+    margin-top: 1.4em;
+    font-size: 0.9em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .s13 .offers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.2em;
+    margin-top: 1em;
+  }
+  .offer {
+    background: var(--card-neutral);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 1.1em 1em;
+    text-align: left;
+  }
+  .offer .lead {
+    font-weight: 700;
+    font-size: 1.02em;
+    color: var(--text);
+    margin-bottom: 0.35em;
+    line-height: 1.25;
+  }
+  .offer .sub {
+    font-size: 0.88em;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .offer .link {
+    display: inline-block;
+    margin-top: 0.5em;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 0.85em;
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .offer .link:hover { color: var(--accent-deep); text-decoration: underline; }
+  .cta-wrap { text-align: center; margin-top: 1.4em; }
+  .cta {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.7em 1.6em;
+    border-radius: 999px;
+    font-size: 1em;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+  }
+  .contact-strip {
+    margin-top: auto;
+    padding-top: 1.4em;
+    border-top: 1px solid var(--hairline);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4%;
+    max-width: 60%;
+    margin-left: auto;
+    margin-right: auto;
+    font-size: 0.88em;
+    color: var(--muted);
+    text-align: center;
+  }
+  .contact-strip .name { font-weight: 700; color: var(--text); display: block; margin-bottom: 0.15em; }
+  .contact-strip .role { display: block; margin-bottom: 0.15em; }
+  .contact-strip .email { word-break: break-all; }
+  .corner-stamp {
+    position: absolute;
+    bottom: 1.6%;
+    right: 7%;
+    font-size: 0.75em;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  /* Navigation arrows */
+  .nav {
+    position: fixed;
+    bottom: 2.4%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 1em;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 250ms ease;
+    pointer-events: none;
+  }
+  .stage:hover .nav { opacity: 0.7; pointer-events: auto; }
+  .nav button {
+    background: rgba(255,255,255,0.9);
+    border: 1px solid var(--hairline);
+    color: var(--text);
+    width: 2.2em;
+    height: 2.2em;
+    border-radius: 50%;
+    font-size: 1em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav button:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Print */
+  @media print {
+    @page { size: landscape; margin: 0; }
+    html, body { background: #fff; overflow: visible; height: auto; }
+    .stage { position: static; display: block; }
+    .deck { width: 100%; height: auto; }
+    .slide {
+      position: relative;
+      opacity: 1 !important;
+      page-break-after: always;
+      width: 100vw;
+      height: 100vh;
+      inset: auto;
+    }
+    .nav, .counter { display: none; }
+  }
+
+  /* Focus indicators */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="deck" id="deck" role="region" aria-roledescription="slideshow" aria-label="CAS Reserving Proof of Concept Deck" tabindex="0">
+
+    <!-- ============== SLIDE 1 — Title ============== -->
+    <section class="slide bg-deep texture-lines s1" aria-current="true" aria-label="Slide 1: Title">
+      <div class="eyebrow">CAS Research Proof of Concept · 2026</div>
+      <div>
+        <div class="main">CAS Reserving Proof of Concept</div>
+        <div class="sub">AI-Powered Loss Reserving with Claude</div>
+      </div>
+      <div class="counter">1 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 2 — Agenda ============== -->
+    <section class="slide bg-light s2" aria-label="Slide 2: How we'd like to use the hour">
+      <div class="eyebrow">The Hour Ahead</div>
+      <h1 class="slide-title">How we'd like to use the hour</h1>
+      <div class="grid">
+        <div class="agenda-block">
+          <div class="col-eyebrow-sm">Agenda</div>
+          <div class="agenda-table">
+            <div class="agenda-row"><div class="num">01</div><div class="topic">Intros</div><div class="dur">8 min</div></div>
+            <div class="agenda-row"><div class="num">02</div><div class="topic">What we built</div><div class="dur">10 min</div></div>
+            <div class="agenda-row"><div class="num">03</div><div class="topic">Live demo</div><div class="dur">22 min</div></div>
+            <div class="agenda-row"><div class="num">04</div><div class="topic">What's missing today</div><div class="dur">5 min</div></div>
+            <div class="agenda-row"><div class="num">05</div><div class="topic">Where it's going</div><div class="dur">7 min</div></div>
+            <div class="agenda-row"><div class="num">06</div><div class="topic">Discussion</div><div class="dur">8 min</div></div>
+          </div>
+        </div>
+        <div class="goal-block">
+          <div class="col-eyebrow-sm">Goal for the hour</div>
+          <div class="goal-body">
+            <p>This is a CAS-funded <strong style="color: var(--accent);">proof of concept</strong>, not a product. It's open source, free to use, and still awkward in places.</p>
+            <p>We'd rather this be a working conversation than a pitch — we'll show what we built, where it falls short, and where it's going.</p>
+            <p><strong>What we want from you:</strong> honest input on where something like this could fit in how your team does reserving.</p>
+          </div>
+        </div>
+      </div>
+      <div class="counter">2 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 3 — Team ============== -->
+    <section class="slide bg-light s3" aria-label="Slide 3: The Team">
+      <div class="eyebrow">The Team</div>
+      <h1 class="slide-title">Founded by four. Carried forward by two.</h1>
+      <div class="tagline">Actuarial judgment, engineering craft, product focus.</div>
+      <div class="team-grid">
+        <div class="member">
+          <div class="avatar" aria-hidden="true">EB</div>
+          <div class="name">Esther Becker</div>
+          <div class="role">Actuarial Expert</div>
+          <div class="org">Becker-Garland Actuarial</div>
+          <span class="status-pill active">Currently Leading</span>
+        </div>
+        <div class="member">
+          <div class="avatar" aria-hidden="true">JT</div>
+          <div class="name">Jack Tarantino</div>
+          <div class="role">Functional Lead</div>
+          <div class="org">Consultant</div>
+          <span class="status-pill active">Currently Leading</span>
+        </div>
+        <div class="member founding">
+          <div class="avatar" aria-hidden="true">BC</div>
+          <div class="name">Bryce Chamberlain</div>
+          <div class="role">Technical Lead</div>
+          <div class="org">Independent Contractor</div>
+          <span class="status-pill founding">Founding Team</span>
+        </div>
+        <div class="member founding">
+          <div class="avatar" aria-hidden="true">KZ</div>
+          <div class="name">Ken Zesso</div>
+          <div class="role">Product Lead</div>
+          <div class="org">Old Republic E&amp;S</div>
+          <span class="status-pill founding">Founding Team</span>
+        </div>
+      </div>
+      <div class="advisors">
+        <strong>ADVISORS</strong>
+        Brian Fannin · Karl Goring · Michael Larsen · Chandu Patel
+      </div>
+      <div class="counter">3 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 4 — North Star ============== -->
+    <section class="slide bg-deep texture-lines s4" aria-label="Slide 4: North Star">
+      <div class="eyebrow">North Star</div>
+      <div class="statement">AI that works <em>with</em> Actuaries, not instead of them.</div>
+      <div class="dot" aria-hidden="true"></div>
+      <div class="counter">4 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 5 — Opportunity ============== -->
+    <section class="slide bg-light s5" aria-label="Slide 5: The Opportunity">
+      <div class="eyebrow">The Opportunity</div>
+      <h1 class="slide-title">Selection work eats the time that should go to judgment.</h1>
+      <div class="body">
+        <div class="points">
+          <div class="point">
+            <div class="point-num">1</div>
+            <div class="point-body">
+              <strong>The repetitive work eats the hours.</strong>
+              Selection, tail fits, exhibit prep, write-ups.
+            </div>
+          </div>
+          <div class="point">
+            <div class="point-num">2</div>
+            <div class="point-body">
+              <strong>Brokerage reserving multiplies it.</strong>
+              Many programs, many captives, many data shapes.
+            </div>
+          </div>
+          <div class="point">
+            <div class="point-num">3</div>
+            <div class="point-body">
+              <strong>The shape fits AI.</strong>
+              Structured pipeline plus judgment-heavy decisions.
+            </div>
+          </div>
+        </div>
+        <div>
+          <svg class="triangle-svg" viewBox="0 0 360 280" role="img" aria-label="Abstract loss triangle diagram with several cells highlighted in coral">
+            <g font-family="-apple-system, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" fill="#4A4035">
+              <!-- column headers -->
+              <text x="40" y="20" text-anchor="middle">12</text>
+              <text x="80" y="20" text-anchor="middle">24</text>
+              <text x="120" y="20" text-anchor="middle">36</text>
+              <text x="160" y="20" text-anchor="middle">48</text>
+              <text x="200" y="20" text-anchor="middle">60</text>
+              <text x="240" y="20" text-anchor="middle">72</text>
+              <text x="280" y="20" text-anchor="middle">84</text>
+              <text x="320" y="20" text-anchor="middle">96</text>
+            </g>
+            <!-- triangle cells -->
+            <g>
+              <!-- Row 1 (8 cells) -->
+              <rect x="20" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="100" y="30" width="40" height="26" fill="#FCEADE" stroke="#D4570A" stroke-opacity="0.4"/>
+              <rect x="140" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="180" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="220" y="30" width="40" height="26" fill="#D4570A" fill-opacity="0.85" stroke="#B34508"/>
+              <rect x="260" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="300" y="30" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 2 (7 cells) -->
+              <rect x="20" y="60" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="60" width="40" height="26" fill="#D4570A" fill-opacity="0.85" stroke="#B34508"/>
+              <rect x="100" y="60" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="140" y="60" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="180" y="60" width="40" height="26" fill="#FCEADE" stroke="#D4570A" stroke-opacity="0.4"/>
+              <rect x="220" y="60" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="260" y="60" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 3 (6) -->
+              <rect x="20" y="90" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="90" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="100" y="90" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="140" y="90" width="40" height="26" fill="#D4570A" fill-opacity="0.85" stroke="#B34508"/>
+              <rect x="180" y="90" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="220" y="90" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 4 (5) -->
+              <rect x="20" y="120" width="40" height="26" fill="#FCEADE" stroke="#D4570A" stroke-opacity="0.4"/>
+              <rect x="60" y="120" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="100" y="120" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="140" y="120" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="180" y="120" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 5 (4) -->
+              <rect x="20" y="150" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="150" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="100" y="150" width="40" height="26" fill="#D4570A" fill-opacity="0.85" stroke="#B34508"/>
+              <rect x="140" y="150" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 6 (3) -->
+              <rect x="20" y="180" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="180" width="40" height="26" fill="#FCEADE" stroke="#D4570A" stroke-opacity="0.4"/>
+              <rect x="100" y="180" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 7 (2) -->
+              <rect x="20" y="210" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+              <rect x="60" y="210" width="40" height="26" fill="#FFFFFF" stroke="#D4570A" stroke-opacity="0.25"/>
+
+              <!-- Row 8 (1) -->
+              <rect x="20" y="240" width="40" height="26" fill="#D4570A" fill-opacity="0.85" stroke="#B34508"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="counter">5 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 6 — What We Built ============== -->
+    <section class="slide bg-light s6" aria-label="Slide 6: What We Built">
+      <div class="eyebrow">What We Built</div>
+      <h1 class="slide-title">An end-to-end loss reserving workflow.</h1>
+      <div class="subtitle">From triangles → LDFs → Ultimates.</div>
+      <div class="cards">
+        <div class="card neutral">
+          <div class="ch">DETERMINISTIC</div>
+          <div class="tag">Cheap, consistent, fast.</div>
+          <div class="engine">ENGINE · <span>PYTHON</span></div>
+          <ul>
+            <li>Triangle construction and diagnostics</li>
+            <li>Chain Ladder, BF, Initial Expected</li>
+            <li>Reproducible math, every cell, every time</li>
+          </ul>
+        </div>
+        <div class="card agentic">
+          <div class="ch">AGENTIC</div>
+          <div class="tag">Flexible and dynamic.</div>
+          <div class="engine">ENGINE · <span>LLMS</span></div>
+          <ul>
+            <li>Rules &amp; judgment-based LDF / tail / ultimate selectors</li>
+            <li>Documented reasoning behind every selection</li>
+            <li>Built-in peer review pass</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-band">Structured + judgment-heavy workflow = ideal AI candidate.</div>
+      <div class="counter">6 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 7 — Workflow ============== -->
+    <section class="slide bg-deep s7" aria-label="Slide 7: End-to-End Workflow">
+      <div class="eyebrow">The Workflow</div>
+      <h1 class="slide-title">Six steps. Minutes, not hours.</h1>
+      <div class="flow">
+        <div class="step soon">
+          <div class="circle">01</div>
+          <div class="kind">Agentic (soon)</div>
+          <div class="label">INGEST</div>
+          <div class="desc">Raw triangle parsed, columns understood</div>
+        </div>
+        <div class="step det">
+          <div class="circle">02</div>
+          <div class="kind">Deterministic</div>
+          <div class="label">TRIANGLE BUILD</div>
+          <div class="desc">Diagnostics, age-to-age factors</div>
+        </div>
+        <div class="step agt">
+          <div class="circle">03</div>
+          <div class="kind">Agentic</div>
+          <div class="label">LDF SELECTION</div>
+          <div class="desc">Rules + judgment selectors propose picks with reasoning</div>
+        </div>
+        <div class="step agt">
+          <div class="circle">04</div>
+          <div class="kind">Agentic</div>
+          <div class="label">TAIL CURVE</div>
+          <div class="desc">Curve fit and selection, documented</div>
+        </div>
+        <div class="step agt">
+          <div class="circle">05</div>
+          <div class="kind">Agentic</div>
+          <div class="label">ULTIMATES</div>
+          <div class="desc">Method weighting by AY with visible logic</div>
+        </div>
+        <div class="step agt">
+          <div class="circle">06</div>
+          <div class="kind">Agentic</div>
+          <div class="label">PEER REVIEW</div>
+          <div class="desc">Structured second pass over the entire study</div>
+        </div>
+      </div>
+      <div class="footer-note">Methods: Chain Ladder, Bornhuetter-Ferguson, Initial Expected.</div>
+      <div class="counter">7 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 8 — Economics ============== -->
+    <section class="slide bg-light s8" aria-label="Slide 8: Why this changes the economics">
+      <div class="eyebrow">Why It Matters</div>
+      <h1 class="slide-title">Five things humans can't do at this price point.</h1>
+      <div class="econ-grid">
+        <div class="econ-card">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <div class="lead">Speed.</div>
+          <div class="sup">Days → minutes.</div>
+        </div>
+        <div class="econ-card">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <div class="lead">Cost.</div>
+          <div class="sup">Per-study economics drop an order of magnitude.</div>
+        </div>
+        <div class="econ-card">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+          <div class="lead">Per-period insight.</div>
+          <div class="sup">Every cell of every triangle, examined.</div>
+        </div>
+        <div class="econ-card">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <div class="lead">Customization.</div>
+          <div class="sup">Your shop's selection philosophy, encoded.</div>
+        </div>
+        <div class="econ-card coral">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <div class="lead">Transparency.</div>
+          <div class="sup">Reasoning is visible, not buried.</div>
+        </div>
+        <div class="econ-card" style="background: transparent; border: none;">
+          <!-- spacer for balance -->
+        </div>
+      </div>
+      <div class="counter">8 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 9 — Demo ============== -->
+    <section class="slide bg-deep texture-lines s9" aria-label="Slide 9: Demo">
+      <div class="live-indicator"><span class="live-dot" aria-hidden="true"></span>LIVE</div>
+      <div class="triangle-bg" aria-hidden="true">
+        <svg width="60%" viewBox="0 0 200 180">
+          <g fill="none" stroke="#1A1A1A" stroke-width="1">
+            <polygon points="100,10 190,170 10,170"/>
+            <polygon points="100,40 165,160 35,160"/>
+            <polygon points="100,70 140,150 60,150"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center; position: relative; z-index: 2;">
+        <div class="eyebrow">Live Walkthrough</div>
+        <div class="demo-word">Demo</div>
+        <div class="sub">Reserving analysis on sample triangle data — from triangles to completed analysis.</div>
+      </div>
+      <div class="counter">9 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 10 — What's Missing ============== -->
+    <section class="slide bg-light s10" aria-label="Slide 10: What's Missing Today">
+      <div class="eyebrow">Current Status: POC</div>
+      <h1 class="slide-title">This is a proof of concept, not a product.</h1>
+      <div class="lead-para">CAS-funded research. Open source. Free to use. We're not charging for it because it isn't ready to be charged for.</div>
+      <div class="limits">
+        <div class="limit">
+          <div class="num">01</div>
+          <div class="lead">Method coverage incomplete.</div>
+          <div class="qual">Chain Ladder, BF, Initial Expected today. Not yet: Cape Cod, Berquist-Sherman, frequency-severity, stochastic.</div>
+        </div>
+        <div class="limit">
+          <div class="num">02</div>
+          <div class="lead">No formula-driven Excel.</div>
+          <div class="qual">Outputs are values, not linked workbooks.</div>
+        </div>
+        <div class="limit">
+          <div class="num">03</div>
+          <div class="lead">No Word / PDF output.</div>
+          <div class="qual">Markdown report only.</div>
+        </div>
+        <div class="limit">
+          <div class="num">04</div>
+          <div class="lead">No loss run intake.</div>
+          <div class="qual">Bring a triangle today. Raw claims data is the next wedge.</div>
+        </div>
+        <div class="limit">
+          <div class="num">05</div>
+          <div class="lead">Onboarding needs a guide.</div>
+          <div class="qual">We'd rather walk you through it than leave you stuck.</div>
+        </div>
+      </div>
+      <div class="counter">10 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 11 — Where It's Going ============== -->
+    <section class="slide bg-light s11" aria-label="Slide 11: Where It's Going">
+      <div class="eyebrow">Looking Forward</div>
+      <h1 class="slide-title">The first draft gets written by the model. Judgment doesn't go away — it gets directed.</h1>
+      <div class="timeline">
+        <div class="col today">
+          <div class="col-eyebrow">Today</div>
+          <ul>
+            <li>AI-assisted selections</li>
+            <li>Structured peer review</li>
+            <li>Documented reasoning end-to-end</li>
+          </ul>
+        </div>
+        <div class="arrow-between" aria-hidden="true">→</div>
+        <div class="col near">
+          <div class="col-eyebrow">Near Term</div>
+          <ul>
+            <li><strong>Loss runs → triangles</strong></li>
+            <li>Formula-driven Excel</li>
+            <li>Word / PDF output</li>
+            <li>Expanded method library</li>
+            <li>Custom selection philosophies</li>
+          </ul>
+        </div>
+        <div class="arrow-between" aria-hidden="true">→</div>
+        <div class="col future">
+          <div class="star" aria-hidden="true">★</div>
+          <div class="col-eyebrow">Future</div>
+          <ul>
+            <li><strong>First study trains the next</strong></li>
+            <li>Analyses drafted in your client's voice</li>
+            <li>Client communications written for you</li>
+            <li>Model flags what actually matters</li>
+            <li>Actuary directs, model executes</li>
+          </ul>
+        </div>
+      </div>
+      <div class="counter">11 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 12 — Questions ============== -->
+    <section class="slide bg-deep s12" aria-label="Slide 12: Questions">
+      <div class="eyebrow">Over to You</div>
+      <h1 class="slide-title">A few things we'd genuinely like your take on.</h1>
+      <div class="qlist">
+        <div class="q"><div class="qn">01</div><div>Where do the hours actually go in your reserving work today?</div></div>
+        <div class="q"><div class="qn">02</div><div>What products do you currently use to augment your reserving analysis?</div></div>
+        <div class="q"><div class="qn">03</div><div><strong>What product surface would you ideally be able to use something like this in?</strong> <em>(Excel add-in, branded desktop app, plugin inside an AI tool like CoWork, web app — what would actually feel native to how you work?)</em></div></div>
+        <div class="q"><div class="qn">04</div><div>Where in your current process could you see this fitting — and where would it <em>not</em> fit?</div></div>
+        <div class="q"><div class="qn">05</div><div>What would have to be true before you'd let a tool like this touch a booked reserve?</div></div>
+        <div class="q"><div class="qn">06</div><div>Of the limitations we just listed, which one matters most to you?</div></div>
+        <div class="q"><div class="qn">07</div><div>What's on your wish list that we haven't mentioned?</div></div>
+      </div>
+      <div class="counter">12 / 13</div>
+    </section>
+
+    <!-- ============== SLIDE 13 — Thank You ============== -->
+    <section class="slide bg-deep texture-lines s13" aria-label="Slide 13: Thank You">
+      <div class="thanks">
+        <div class="eyebrow">Thank You</div>
+        <div class="main">Thank You</div>
+      </div>
+      <div class="offer-label">What we'd like to offer</div>
+      <div class="offers">
+        <div class="offer">
+          <div class="lead">A 1-on-1 setup call.</div>
+          <div class="sub">It's awkward to install. We'll walk you through it.</div>
+        </div>
+        <div class="offer">
+          <div class="lead">A direct line to feedback.</div>
+          <div class="sub">Tell us what's broken. Your input shapes what we build.</div>
+        </div>
+        <div class="offer">
+          <div class="lead">This deck + everything else.</div>
+          <div class="sub">I'll send this deck over with a link to our site — demo video, download, and setup instructions.</div>
+          <a class="link" href="https://teamanalyst-ai.netlify.app/">Visit our site →</a>
+        </div>
+      </div>
+      <div class="cta-wrap">
+        <span class="cta">Reach out and we'll set it up →</span>
+      </div>
+      <div class="contact-strip">
+        <div>
+          <span class="name">Esther Becker</span>
+          <span class="role">Actuarial Expert</span>
+        </div>
+        <div>
+          <span class="name">Jack Tarantino</span>
+          <span class="role">Functional Lead</span>
+        </div>
+      </div>
+      <div class="corner-stamp">CAS RESEARCH POC · 2026</div>
+      <div class="counter">13 / 13</div>
+    </section>
+
+  </div>
+
+  <div class="nav" aria-hidden="false">
+    <button id="prev" aria-label="Previous slide">‹</button>
+    <button id="next" aria-label="Next slide">›</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  let idx = 0;
+
+  function show(i) {
+    if (i < 0 || i >= slides.length) return;
+    slides[idx].setAttribute('aria-current', 'false');
+    slides[idx].removeAttribute('aria-current');
+    idx = i;
+    slides[idx].setAttribute('aria-current', 'true');
+  }
+  function next() { show(Math.min(idx + 1, slides.length - 1)); }
+  function prev() { show(Math.max(idx - 1, 0)); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault(); next();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); prev();
+    } else if (e.key === 'Home') {
+      e.preventDefault(); show(0);
+    } else if (e.key === 'End') {
+      e.preventDefault(); show(slides.length - 1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    } else if (e.key === 'Escape') {
+      if (document.fullscreenElement) document.exitFullscreen();
+    }
+  });
+
+  // Click on slide → next; click on nav buttons handled separately
+  deck.addEventListener('click', e => {
+    if (e.target.closest('.nav') || e.target.closest('a')) return;
+    next();
+  });
+
+  document.getElementById('next').addEventListener('click', e => { e.stopPropagation(); next(); });
+  document.getElementById('prev').addEventListener('click', e => { e.stopPropagation(); prev(); });
+
+  // Focus deck for keyboard accessibility
+  deck.focus();
+})();
+</script>
+
+</body>
+</html>
