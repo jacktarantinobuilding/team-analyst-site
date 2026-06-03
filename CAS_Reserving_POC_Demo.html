@@ -285,6 +285,13 @@
     margin-top: 0.5em;
     font-style: italic;
   }
+  .continuation-note {
+    margin-top: 1.2em;
+    text-align: center;
+    font-size: 1em;
+    color: var(--muted);
+    font-style: italic;
+  }
 
   /* ===================================================== */
   /* SLIDE 4 — North Star                                  */
@@ -437,8 +444,8 @@
   /* ===================================================== */
   .s7 .flow {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 1.4%;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1.2%;
     margin: auto 0;
     align-items: start;
     position: relative;
@@ -976,7 +983,7 @@
     <!-- ============== SLIDE 3 — Team ============== -->
     <section class="slide bg-light s3" aria-label="Slide 3: The Team">
       <div class="eyebrow">The Team</div>
-      <h1 class="slide-title">Founded by four. Carried forward by two.</h1>
+      <h1 class="slide-title">The team behind the work.</h1>
       <div class="tagline">Actuarial judgment, engineering craft, product focus.</div>
       <div class="team-grid">
         <div class="member">
@@ -984,28 +991,24 @@
           <div class="name">Esther Becker</div>
           <div class="role">Actuarial Expert</div>
           <div class="org">Becker-Garland Actuarial</div>
-          <span class="status-pill active">Currently Leading</span>
         </div>
         <div class="member">
           <div class="avatar" aria-hidden="true">JT</div>
           <div class="name">Jack Tarantino</div>
           <div class="role">Functional Lead</div>
           <div class="org">Consultant</div>
-          <span class="status-pill active">Currently Leading</span>
         </div>
-        <div class="member founding">
+        <div class="member">
           <div class="avatar" aria-hidden="true">BC</div>
           <div class="name">Bryce Chamberlain</div>
           <div class="role">Technical Lead</div>
           <div class="org">Independent Contractor</div>
-          <span class="status-pill founding">Founding Team</span>
         </div>
-        <div class="member founding">
+        <div class="member">
           <div class="avatar" aria-hidden="true">KZ</div>
           <div class="name">Ken Zesso</div>
           <div class="role">Product Lead</div>
           <div class="org">Old Republic E&amp;S</div>
-          <span class="status-pill founding">Founding Team</span>
         </div>
       </div>
       <div class="advisors">
@@ -1158,7 +1161,7 @@
     <!-- ============== SLIDE 7 — Workflow ============== -->
     <section class="slide bg-deep s7" aria-label="Slide 7: End-to-End Workflow">
       <div class="eyebrow">The Workflow</div>
-      <h1 class="slide-title">Six steps. Minutes, not hours.</h1>
+      <h1 class="slide-title">Seven steps. Minutes, not hours.</h1>
       <div class="flow">
         <div class="step soon">
           <div class="circle">01</div>
@@ -1192,9 +1195,15 @@
         </div>
         <div class="step agt">
           <div class="circle">06</div>
-          <div class="kind">Agentic</div>
+          <div class="kind">Agentic + Deterministic</div>
           <div class="label">PEER REVIEW</div>
-          <div class="desc">Structured second pass over the entire study</div>
+          <div class="desc">Structured agentic second pass over the entire study, paired with a deterministic tech review that verifies every formula <em>(coming soon)</em></div>
+        </div>
+        <div class="step soon">
+          <div class="circle">07</div>
+          <div class="kind">Agentic (soon)</div>
+          <div class="label">DELIVERABLES</div>
+          <div class="desc">Updating reports / exhibits, drafting correspondence, packaging final outputs</div>
         </div>
       </div>
       <div class="footer-note">Methods: Chain Ladder, Bornhuetter-Ferguson, Initial Expected.</div>
